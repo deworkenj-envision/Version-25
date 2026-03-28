@@ -1,0 +1,4 @@
+import { NextResponse } from "next/server";
+import { createSession, createUser } from "@/lib/serverStore";
+import { SESSION_COOKIE } from "@/lib/auth";
+export async function POST(request: Request){ const body = await request.json(); const name = String(body.name || '').trim(); const email = String(body.email || '').trim().toLowerCase(); const password = String(body.password || ''); if (!name || !email || password.length < 6) return NextResponse.json({ error: 'Name, email, and a 6+ character password are required.' }, { status: 400 }); const user = await createUser({ name, email, password }); const session = await createSession(user.id); const response = NextResponse.json({ user }); response.cookies.set(SESSION_COOKIE, session.token, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 60 * 60 * 24 * 14 }); return response; }
